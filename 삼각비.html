@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>건물 높이 측정기 · 삼각비 클리노미터</title>
+<style>
+:root{
+  --ink:#16202b; --muted:#64748b; --line:#e3e8ef;
+  --brand:#2563eb; --brand-d:#1d4ed8;
+  --ok:#15a34a; --warn:#dc2626; --gold:#f59e0b;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Noto Sans KR','Malgun Gothic',sans-serif;
+  background:#eaeff5; color:var(--ink); line-height:1.55;
+  padding:0 0 40px;
+}
+.wrap{max-width:520px;margin:0 auto;background:#fff;min-height:100vh;
+  box-shadow:0 0 30px rgba(15,23,42,.08);}
+header{padding:16px 18px 14px;background:#0f1720;color:#fff;}
+header h1{margin:0;font-size:1.12rem;letter-spacing:-.3px;}
+header p{margin:4px 0 0;font-size:.8rem;color:#94a3b8;}
+
+/* ── 뷰파인더 ── */
+.view{position:relative;width:100%;aspect-ratio:3/4;background:#111827;overflow:hidden;}
+.view video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.view .noCam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:8px;color:#7c8ba1;font-size:.85rem;text-align:center;padding:20px;
+  background:repeating-linear-gradient(45deg,#151d29,#151d29 12px,#18212e 12px,#18212e 24px);}
+.ov{position:absolute;inset:0;pointer-events:none;}
+.cross{position:absolute;top:50%;left:50%;width:64px;height:64px;margin:-32px 0 0 -32px;}
+.cross:before,.cross:after{content:'';position:absolute;background:rgba(255,255,255,.85);
+  box-shadow:0 0 4px rgba(0,0,0,.6);}
+.cross:before{left:0;right:0;top:50%;height:2px;margin-top:-1px;}
+.cross:after{top:0;bottom:0;left:50%;width:2px;margin-left:-1px;}
+.ring{position:absolute;top:50%;left:50%;width:120px;height:120px;margin:-60px 0 0 -60px;
+  border:2px solid rgba(255,214,0,.9);border-radius:50%;box-shadow:0 0 8px rgba(0,0,0,.5);}
+.horiz{position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(56,189,248,.55);}
+.horiz span{position:absolute;left:8px;top:-18px;font-size:.66rem;color:#7dd3fc;
+  background:rgba(0,0,0,.45);padding:1px 6px;border-radius:4px;}
+.badge{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.62);color:#fff;
+  padding:8px 14px;border-radius:12px;font-variant-numeric:tabular-nums;}
+.badge b{font-size:1.9rem;letter-spacing:-1px;}
+.badge small{display:block;font-size:.68rem;color:#cbd5e1;letter-spacing:0;}
+.tilt{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.62);color:#fff;
+  padding:6px 10px;border-radius:10px;font-size:.72rem;}
+.guide{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(37,99,235,.92);
+  color:#fff;padding:10px 14px;border-radius:12px;font-size:.85rem;font-weight:600;text-align:center;}
+.count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  font-size:6rem;font-weight:800;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.7);}
+
+/* ── 패널 ── */
+.pad{padding:16px 18px;}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:#fff;}
+.card h3{margin:0 0 10px;font-size:.95rem;display:flex;align-items:center;gap:7px;}
+.num{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--brand);
+  color:#fff;font-size:.75rem;align-items:center;justify-content:center;flex:none;}
+label.f{display:block;font-size:.83rem;color:var(--muted);margin:10px 0 4px;font-weight:600;}
+input[type=number],select{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;
+  font-size:1rem;font-family:inherit;background:#fff;}
+.row{display:flex;gap:8px;}
+.row>*{flex:1;}
+button{font-family:inherit;font-size:1rem;font-weight:700;border:none;border-radius:12px;
+  padding:14px;cursor:pointer;transition:.15s;}
+.b1{background:var(--brand);color:#fff;width:100%;}
+.b1:active{background:var(--brand-d);}
+.b1:disabled{background:#cbd5e1;color:#fff;}
+.b2{background:#f1f5f9;color:#334155;border:1px solid var(--line);}
+.b3{background:var(--ok);color:#fff;width:100%;}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.seg button{flex:1;background:#f8fafc;color:#64748b;border-radius:0;font-size:.86rem;padding:12px 6px;}
+.seg button.on{background:var(--brand);color:#fff;}
+.pill{display:inline-block;background:#eff6ff;color:var(--brand-d);border:1px solid #bfdbfe;
+  border-radius:8px;padding:3px 9px;font-size:.78rem;font-weight:700;margin-right:5px;}
+.pill.done{background:#ecfdf5;color:#047857;border-color:#a7f3d0;}
+.hide{display:none !important;}
+.note{font-size:.78rem;color:var(--muted);margin:8px 0 0;}
+.err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;
+  padding:10px 12px;font-size:.83rem;margin-top:10px;}
+
+/* ── 결과 ── */
+.res{border:2px solid var(--ok);background:#f6fefa;}
+.big{text-align:center;padding:8px 0 4px;}
+.big b{font-size:3.1rem;letter-spacing:-2px;color:#065f46;font-variant-numeric:tabular-nums;}
+.big span{font-size:1.2rem;color:#047857;}
+.steps{background:#fff;border:1px solid #d1fae5;border-radius:10px;padding:12px;margin-top:10px;
+  font-size:.85rem;font-variant-numeric:tabular-nums;}
+.steps div{padding:5px 0;border-bottom:1px dashed #e2e8f0;}
+.steps div:last-child{border:none;font-weight:700;color:#065f46;}
+.steps em{font-style:normal;color:var(--muted);display:block;font-size:.75rem;}
+svg.dia{width:100%;height:auto;background:#fff;border:1px solid #d1fae5;border-radius:10px;margin-top:10px;}
+table.log{width:100%;border-collapse:collapse;font-size:.82rem;}
+table.log th,table.log td{border-bottom:1px solid var(--line);padding:7px 4px;text-align:center;}
+table.log th{color:var(--muted);font-size:.74rem;}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;}
+summary{cursor:pointer;font-weight:700;font-size:.9rem;}
+details p,details li{font-size:.83rem;color:#475569;}
+input[type=range]{width:100%;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>📐 건물 높이 측정기</h1>
+  <p>삼각비로 실제 건물의 높이를 구해 봅시다</p>
+</header>
+
+<!-- 뷰파인더 -->
+<div class="view">
+  <video id="cam" autoplay playsinline muted></video>
+  <div class="noCam" id="noCam">
+    <div style="font-size:2rem">📷</div>
+    <div id="noCamMsg">카메라를 준비하는 중…</div>
+  </div>
+  <div class="ov">
+    <div class="horiz"><span>수평선 (0°)</span></div>
+    <div class="ring"></div>
+    <div class="cross"></div>
+    <div class="badge"><b id="angNow">--</b><small id="angLabel">기울기 각도</small></div>
+    <div class="tilt" id="tiltMsg">준비</div>
+    <div class="guide" id="guide">먼저 아래에서 측정을 시작하세요</div>
+  </div>
+  <div class="count" id="count"></div>
+</div>
+
+<div class="pad">
+
+  <!-- 1. 준비 -->
+  <div class="card" id="cardSetup">
+    <h3><span class="num">1</span>측정 준비</h3>
+
+    <label class="f">눈높이 (스마트폰을 든 높이, m)</label>
+    <input type="number" id="eye" value="1.5" step="0.05" min="0.3" max="2.5">
+    <p class="note">서 있을 때 눈 위치까지의 높이입니다. 줄자로 재면 결과가 훨씬 정확해집니다.</p>
+
+    <label class="f">건물까지의 거리를 어떻게 구할까요?</label>
+    <div class="seg">
+      <button class="on" id="mA" onclick="setMode('auto')">각도 2번 재기<br><small>(줄자 불필요)</small></button>
+      <button id="mB" onclick="setMode('manual')">거리 직접 넣기<br><small>(걸음·지도)</small></button>
+    </div>
+
+    <div id="manualBox" class="hide">
+      <label class="f">건물 밑까지의 수평 거리 (m)</label>
+      <input type="number" id="distIn" value="20" step="0.5" min="1">
+      <div class="row" style="margin-top:8px">
+        <div><label class="f" style="margin-top:0">걸음 수</label><input type="number" id="steps" placeholder="예: 30"></div>
+        <div><label class="f" style="margin-top:0">보폭 (m)</label><input type="number" id="stride" value="0.6" step="0.05"></div>
+      </div>
+      <button class="b2" style="width:100%;margin-top:8px" onclick="calcStep()">걸음 수로 거리 계산</button>
+    </div>
+
+    <button class="b1" style="margin-top:14px" onclick="begin()">측정 시작하기</button>
+    <div id="setupErr"></div>
+  </div>
+
+  <!-- 2. 측정 -->
+  <div class="card hide" id="cardMeasure">
+    <h3><span class="num">2</span>각도 측정</h3>
+    <div style="margin-bottom:10px">
+      <span class="pill" id="pillA">① 밑동 α : --</span>
+      <span class="pill" id="pillB">② 꼭대기 β : --</span>
+    </div>
+    <button class="b1" id="btnLock" onclick="lock()">현재 각도 고정하기</button>
+    <div class="row" style="margin-top:8px">
+      <button class="b2" onclick="toggleTimer()" id="btnTimer">⏱ 3초 후 고정 : 끔</button>
+      <button class="b2" onclick="resetAll()">처음부터</button>
+    </div>
+    <p class="note" id="tip">건물 밑동(땅에 닿는 부분)의 중앙을 조준선 한가운데에 맞추세요.</p>
+    <div id="measErr"></div>
+  </div>
+
+  <!-- 3. 결과 -->
+  <div class="card res hide" id="cardResult">
+    <h3><span class="num" style="background:var(--ok)">3</span>측정 결과</h3>
+    <div class="big"><b id="hOut">0.0</b><span> m</span></div>
+    <div class="steps" id="calc"></div>
+    <svg class="dia" id="dia" viewBox="0 0 340 210"></svg>
+    <div class="row" style="margin-top:12px">
+      <button class="b3" onclick="saveLog()">📋 기록에 저장</button>
+      <button class="b2" onclick="resetAll()">다시 측정</button>
+    </div>
+  </div>
+
+  <!-- 기록 -->
+  <div class="card hide" id="cardLog">
+    <h3>🗂 측정 기록</h3>
+    <table class="log"><thead><tr><th>#</th><th>α</th><th>β</th><th>거리</th><th>높이</th></tr></thead>
+    <tbody id="logBody"></tbody></table>
+    <p class="note">여러 번 측정해서 평균을 내면 오차가 줄어듭니다.</p>
+  </div>
+
+  <!-- 고급 설정 -->
+  <details>
+    <summary>⚙️ 고급 설정</summary>
+    <label class="f">각도 보정값 <span id="offVal">0.0</span>°</label>
+    <input type="range" id="off" min="-10" max="10" step="0.5" value="0" oninput="setOff(this.value)">
+    <p class="note">평평한 벽면 등 수평 기준을 조준했을 때 0°가 되도록 맞추세요.</p>
+    <label class="f"><input type="checkbox" id="useTable" style="width:auto"> 삼각비표 방식 (각도를 정수로 반올림)</label>
+    <p class="note">교과서 삼각비표와 값을 맞춰 보고 싶을 때 켜세요.</p>
+    <div id="pcBox" class="hide">
+      <label class="f">🖥 PC 테스트용 각도 입력 <span id="pcVal">0</span>°</label>
+      <input type="range" id="pc" min="-80" max="80" step="0.5" value="0" oninput="pcAngle(this.value)">
+    </div>
+  </details>
+
+  <details>
+    <summary>📖 사용법과 원리</summary>
+    <p><b>측정 순서</b></p>
+    <ol style="padding-left:20px;margin:6px 0">
+      <li>건물이 한눈에 보이는 <b>평평한 땅</b>에 선다.</li>
+      <li>휴대폰을 눈높이로 들고 <b>건물 밑동</b>을 조준선에 맞춰 고정 → 내려본각 α</li>
+      <li>그 자리에서 <b>꼭대기</b>를 조준해 고정 → 올려본각 β</li>
+    </ol>
+    <p><b>계산 원리</b></p>
+    <p>눈높이를 h라 하면, 발밑 삼각형에서 <b>tan α = h ÷ d</b> 이므로 <b>d = h ÷ tan α</b>.<br>
+    위쪽 삼각형에서 <b>tan β = (H − h) ÷ d</b> 이므로 <b>H = h + d × tan β</b>.</p>
+    <p><b>정확도를 높이려면</b> ⟶ 건물에서 높이만큼 떨어져 서기(α가 5°보다 커야 안정적), 팔을 몸에 붙여 고정하기, 3~5회 측정 후 평균 내기.</p>
+    <p class="note">※ 카메라는 <b>https 주소</b>에서만 켜집니다. 카메라 없이 각도 측정만으로도 정상 작동합니다.</p>
+  </details>
+
+</div>
+</div>
+
+<script>
+/* ═══════ 상태 ═══════ */
+const S = {
+  mode:'auto', eye:1.5, dist:null,
+  aBase:null, aTop:null,
+  step:'idle',          // idle | base | top | done
+  live:0, offset:0,
+  buf:[], sensor:false, timer:false, busy:false,
+  logs:[]
+};
+const $ = id => document.getElementById(id);
+
+/* ═══════ 카메라 ═══════ */
+async function initCam(){
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:1706} },
+      audio:false
+    });
+    $('cam').srcObject = st;
+    $('noCam').classList.add('hide');
+  }catch(e){
+    $('noCam').classList.remove('hide');
+    $('noCamMsg').innerHTML = location.protocol==='https:'
+      ? '카메라를 사용할 수 없습니다.<br>각도 측정만으로도 진행할 수 있어요.'
+      : '카메라는 https 주소에서만 켜집니다.<br>각도 측정만으로 계속 진행하세요.';
+  }
+}
+
+/* ═══════ 각도 센서 ═══════ */
+/* 기기 뒷면(카메라)이 향하는 방향의 고도각
+   = asin( -cos(beta)·cos(gamma) )  → 세로·가로 어느 방향으로 들어도 정확 */
+function onOri(e){
+  if(e.beta===null || e.beta===undefined) return;
+  S.sensor = true;
+  const b = e.beta*Math.PI/180, g = (e.gamma||0)*Math.PI/180;
+  let s = -Math.cos(b)*Math.cos(g);
+  s = Math.max(-1, Math.min(1, s));
+  const deg = Math.asin(s)*180/Math.PI + S.offset;
+
+  S.buf.push(deg);
+  if(S.buf.length>15) S.buf.shift();
+  S.live = deg;
+  paint(deg, e.gamma||0);
+}
+function median(){
+  if(!S.buf.length) return S.live;
+  const a=[...S.buf].sort((x,y)=>x-y);
+  return a[Math.floor(a.length/2)];
+}
+function paint(deg, gamma){
+  $('angNow').textContent = deg.toFixed(1)+'°';
+  $('angLabel').textContent = deg>1 ? '올려본각 (앙각)' : deg<-1 ? '내려본각 (부각)' : '수평';
+  const roll = Math.abs(Math.abs(gamma)-0)<45 ? Math.abs(gamma) : Math.abs(Math.abs(gamma)-90);
+  $('tiltMsg').textContent = roll>7 ? '⚠ 좌우 기울었어요' : '✓ 수평 양호';
+  $('tiltMsg').style.background = roll>7 ? 'rgba(220,38,38,.8)' : 'rgba(21,163,74,.8)';
+}
+async function initSensor(){
+  if(typeof DeviceOrientationEvent!=='undefined' &&
+     typeof DeviceOrientationEvent.requestPermission==='function'){
+    try{
+      const p = await DeviceOrientationEvent.requestPermission();
+      if(p!=='granted') return false;
+    }catch(e){ return false; }
+  }
+  window.addEventListener('deviceorientation', onOri, true);
+  return true;
+}
+
+/* ═══════ 모드 ═══════ */
+function setMode(m){
+  S.mode = m;
+  $('mA').classList.toggle('on', m==='auto');
+  $('mB').classList.toggle('on', m==='manual');
+  $('manualBox').classList.toggle('hide', m!=='manual');
+}
+function calcStep(){
+  const n = parseFloat($('steps').value), s = parseFloat($('stride').value);
+  if(!n||!s){ return err('setupErr','걸음 수와 보폭을 모두 입력해 주세요.'); }
+  $('distIn').value = (n*s).toFixed(1);
+  err('setupErr','');
+}
+function setOff(v){ S.offset = parseFloat(v); $('offVal').textContent = (+v).toFixed(1); }
+function pcAngle(v){ S.live = parseFloat(v); S.buf=[S.live]; $('pcVal').textContent=v; paint(S.live,0); }
+
+/* ═══════ 측정 흐름 ═══════ */
+async function begin(){
+  S.eye = parseFloat($('eye').value);
+  if(!(S.eye>0.2 && S.eye<2.6)) return err('setupErr','눈높이를 0.3~2.5 m 사이로 입력해 주세요.');
+
+  if(S.mode==='manual'){
+    S.dist = parseFloat($('distIn').value);
+    if(!(S.dist>0)) return err('setupErr','거리를 입력해 주세요.');
+  }
+  err('setupErr','');
+
+  await initCam();
+  const ok = await initSensor();
+  setTimeout(()=>{ if(!S.sensor) $('pcBox').classList.remove('hide'); }, 2000);
+  if(!ok) $('pcBox').classList.remove('hide');
+
+  $('cardSetup').classList.add('hide');
+  $('cardMeasure').classList.remove('hide');
+  S.step = (S.mode==='auto') ? 'base' : 'top';
+  refresh();
+}
+
+function refresh(){
+  if(S.step==='base'){
+    $('guide').textContent = '① 건물 밑동을 조준선 한가운데에';
+    $('btnLock').textContent = '① 밑동 각도 고정 🔒';
+    $('tip').textContent = '건물이 땅에 닿는 지점을 정확히 겨냥하세요. 이 각도로 거리가 계산됩니다.';
+  }else if(S.step==='top'){
+    $('guide').textContent = '② 건물 꼭대기를 조준선 한가운데에';
+    $('btnLock').textContent = '② 꼭대기 각도 고정 🔒';
+    $('tip').textContent = '① 을 잰 자리에서 움직이지 말고 위쪽만 겨냥하세요.';
+  }
+  $('pillA').textContent = '① 밑동 α : ' + (S.aBase===null?'--':S.aBase.toFixed(1)+'°');
+  $('pillB').textContent = '② 꼭대기 β : ' + (S.aTop===null?'--':S.aTop.toFixed(1)+'°');
+  $('pillA').classList.toggle('done', S.aBase!==null);
+  $('pillB').classList.toggle('done', S.aTop!==null);
+}
+
+function toggleTimer(){
+  S.timer = !S.timer;
+  $('btnTimer').textContent = '⏱ 3초 후 고정 : ' + (S.timer?'켬':'끔');
+}
+
+function lock(){
+  if(S.busy) return;
+  if(!S.timer) return doLock();
+  S.busy = true;
+  let n = 3;
+  const c = $('count');
+  c.style.display='flex'; c.textContent=n;
+  const iv = setInterval(()=>{
+    n--;
+    if(n>0){ c.textContent=n; }
+    else{ clearInterval(iv); c.style.display='none'; S.busy=false; doLock(); }
+  },1000);
+}
+
+function doLock(){
+  const v = median();
+  if(S.step==='base'){
+    if(v > -1.5) return err('measErr','밑동은 <b>아래쪽</b>에 있어야 합니다. 조금 더 뒤로 물러나 내려다보는 각(음수)을 만들어 주세요.');
+    S.aBase = Math.abs(v);
+    S.dist = S.eye / Math.tan(rad(useTab(S.aBase)));
+    err('measErr','');
+    S.step='top'; refresh();
+  }else{
+    if(v < 1) return err('measErr','꼭대기는 <b>위쪽</b>에 있어야 합니다. 조준선을 건물 꼭대기에 맞춰 주세요.');
+    S.aTop = v;
+    err('measErr','');
+    finish();
+  }
+}
+
+function rad(d){ return d*Math.PI/180; }
+function useTab(a){ return $('useTable').checked ? Math.round(a) : a; }
+
+function finish(){
+  const a = S.aBase===null?null:useTab(S.aBase);
+  const b = useTab(S.aTop);
+  const d = S.dist;
+  const upper = d * Math.tan(rad(b));
+  const H = S.eye + upper;
+
+  S.step='done';
+  $('hOut').textContent = H.toFixed(1);
+  $('cardMeasure').classList.add('hide');
+  $('cardResult').classList.remove('hide');
+
+  let html = '';
+  if(a!==null){
+    html += `<div><em>① 내려본각으로 거리 구하기 &nbsp; d = 눈높이 ÷ tan α</em>
+      d = ${S.eye} ÷ tan ${a.toFixed(1)}° = ${S.eye} ÷ ${Math.tan(rad(a)).toFixed(4)}
+      = <b>${d.toFixed(2)} m</b></div>`;
+  }else{
+    html += `<div><em>① 입력한 거리</em> d = <b>${d.toFixed(2)} m</b></div>`;
+  }
+  html += `<div><em>② 눈높이 위쪽 부분 &nbsp; d × tan β</em>
+    ${d.toFixed(2)} × tan ${b.toFixed(1)}° = ${d.toFixed(2)} × ${Math.tan(rad(b)).toFixed(4)}
+    = <b>${upper.toFixed(2)} m</b></div>`;
+  html += `<div><em>③ 전체 높이 &nbsp; H = 눈높이 + ②</em>
+    ${S.eye} + ${upper.toFixed(2)} = <b>${H.toFixed(2)} m</b></div>`;
+  $('calc').innerHTML = html;
+
+  drawDia(d, H, S.eye, a, b);
+  S.last = {a,b,d,H};
+}
+
+/* ═══════ 그림 ═══════ */
+function drawDia(d,H,h,a,b){
+  const L=45, R=305, T=18, G=182;           // 관측자 x, 최대 x, 상단, 지면 y
+  const scale = Math.min((R-L)/d, (G-T)/H);
+  const bx = L + d*scale;
+  const gy = G;
+  const ey = gy - h*scale;                  // 눈높이 y
+  const ty = gy - H*scale;                  // 꼭대기 y
+
+  const s = `
+  <line x1="10" y1="${gy}" x2="330" y2="${gy}" stroke="#94a3b8" stroke-width="2"/>
+  <rect x="${bx-16}" y="${ty}" width="32" height="${gy-ty}" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <line x1="${L}" y1="${gy}" x2="${L}" y2="${ey}" stroke="#64748b" stroke-width="2"/>
+  <circle cx="${L}" cy="${ey-5}" r="5" fill="#334155"/>
+  <line x1="${L}" y1="${ey}" x2="${bx-16}" y2="${ey}" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <line x1="${L}" y1="${ey}" x2="${bx-16}" y2="${ty}" stroke="#dc2626" stroke-width="2"/>
+  ${a!==null?`<line x1="${L}" y1="${ey}" x2="${bx-16}" y2="${gy}" stroke="#f59e0b" stroke-width="2"/>`:''}
+  <text x="${(L+bx)/2}" y="${ey-6}" font-size="11" fill="#475569" text-anchor="middle">d = ${d.toFixed(1)} m</text>
+  <text x="${L+14}" y="${ey+16}" font-size="10" fill="#475569">h=${h}</text>
+  ${a!==null?`<text x="${L+30}" y="${ey+30}" font-size="12" fill="#b45309" font-weight="bold">α ${a.toFixed(1)}°</text>`:''}
+  <text x="${L+30}" y="${ey-14}" font-size="12" fill="#b91c1c" font-weight="bold">β ${b.toFixed(1)}°</text>
+  <text x="${bx+22}" y="${(ty+gy)/2}" font-size="13" fill="#1d4ed8" font-weight="bold">H</text>
+  <text x="${bx+22}" y="${(ty+gy)/2+15}" font-size="12" fill="#1d4ed8">${H.toFixed(1)} m</text>
+  `;
+  $('dia').innerHTML = s;
+}
+
+/* ═══════ 기록 ═══════ */
+function saveLog(){
+  if(!S.last) return;
+  S.logs.push(S.last);
+  $('cardLog').classList.remove('hide');
+  $('logBody').innerHTML = S.logs.map((r,i)=>
+    `<tr><td>${i+1}</td><td>${r.a===null?'-':r.a.toFixed(1)+'°'}</td>
+     <td>${r.b.toFixed(1)}°</td><td>${r.d.toFixed(1)}</td>
+     <td><b>${r.H.toFixed(1)} m</b></td></tr>`).join('')
+    + `<tr><td colspan="4" style="color:#64748b">평균</td>
+       <td><b style="color:#065f46">${(S.logs.reduce((s,r)=>s+r.H,0)/S.logs.length).toFixed(1)} m</b></td></tr>`;
+}
+
+function resetAll(){
+  S.aBase=null; S.aTop=null; S.buf=[]; S.busy=false;
+  if(S.mode==='manual') S.dist = parseFloat($('distIn').value);
+  S.step = (S.mode==='auto')?'base':'top';
+  $('cardResult').classList.add('hide');
+  $('cardMeasure').classList.remove('hide');
+  err('measErr',''); refresh();
+}
+
+function err(id,msg){
+  $(id).innerHTML = msg ? `<div class="err">${msg}</div>` : '';
+}
+
+/* 초기 */
+refresh();
+</script>
+</body>
+</html>
